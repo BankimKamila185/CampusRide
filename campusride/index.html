@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campus RideShare</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/9.23.0/firebase-app-compat.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/9.23.0/firebase-auth-compat.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/9.23.0/firebase-firestore-compat.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Auth Section -->
+        <section class="auth-section container" id="auth-section">
+            <header class="auth-header">
+              <div class="auth-logo">CampusRide</div>
+              <div class="auth-tagline">Seamless rides with verified campus users</div>
+            </header>
+            <form class="auth-form" id="login-form">
+              <h3>Sign In</h3>
+              <div class="form-group">
+                <label for="login-email">Email</label>
+                <input type="email" id="login-email" class="form-control" placeholder="Enter your email" autocomplete="username"/>
+              </div>
+              <div class="form-group">
+                <label for="login-password">Password</label>
+                <input type="password" id="login-password" class="form-control" placeholder="Enter your password" autocomplete="current-password"/>
+              </div>
+              <div id="auth-error" class="error" style="display:none"></div>
+              <button type="button" class="btn btn--primary btn--full-width" onclick="loginUser()">Sign In</button>
+              <div class="switch-auth">
+                New here? <a href="javascript:void(0);" onclick="showSignup()">Create an account</a>
+              </div>
+              <div class="switch-auth" style="margin-top:12px;">
+                <a href="javascript:void(0);" onclick="showForgotPassword()">Forgot password?</a>
+              </div>
+            </form>
+            <form class="auth-form" id="signup-form" style="display:none;">
+              <h3>Create Account</h3>
+              <div id="signup-success" class="success" style="display:none"></div>
+              <div class="form-group">
+                <label for="signup-name">Full Name</label>
+                <input type="text" id="signup-name" class="form-control" placeholder="Enter your name"/>
+              </div>
+              <div class="form-group">
+                <label for="signup-email">Email</label>
+                <input type="email" id="signup-email" class="form-control" placeholder="Enter your campus email"/>
+              </div>
+              <div class="form-group">
+                <label for="signup-phone">Phone</label>
+                <input type="tel" id="signup-phone" class="form-control" placeholder="Enter your mobile number"/>
+              </div>
+              <div class="form-group">
+                <label for="signup-student-id">Student ID</label>
+                <input type="text" id="signup-student-id" class="form-control" placeholder="Your student ID"/>
+              </div>
+              <div class="form-group">
+                <label for="signup-department">Department</label>
+                <select id="signup-department" class="form-control">
+                  <option value="">Select Department</option>
+                  <option value="CSE">CSE</option>
+                  <option value="ECE">ECE</option>
+                  <option value="ME">ME</option>
+                  <option value="CE">CE</option>
+                  <!-- Add your departments here -->
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="signup-year">Year</label>
+                <select id="signup-year" class="form-control">
+                  <option value="">Select Year</option>
+                  <option value="1">1st Year</option>
+                  <option value="2">2nd Year</option>
+                  <option value="3">3rd Year</option>
+                  <option value="4">4th Year</option>
+                  <!-- Add more years if needed -->
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="signup-password">Password</label>
+                <input type="password" id="signup-password" class="form-control" placeholder="Create a password"/>
+              </div>
+              <div id="signup-error" class="error" style="display:none"></div>
+              <button type="button" class="btn btn--primary btn--full-width" onclick="signupUser()">Sign Up</button>
+              <div class="switch-auth">
+                Already have an account? <a href="javascript:void(0);" onclick="showLogin()">Sign in</a>
+              </div>
+            </form>
+            <div style="margin-top:32px;">
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <button type="button" class="btn btn--outline btn--full-width" onclick="continueWithGoogle()">
+                  <img src="https://r2cdn.perplexity.ai/icons/google.svg" style="width:18px;margin-right:8px;vertical-align:middle;" alt="Google"/> Continue with Google
+                </button>
+                <button type="button" class="btn btn--outline btn--full-width" onclick="continueWithApple()">
+                  <img src="https://r2cdn.perplexity.ai/icons/apple.svg" style="width:18px;margin-right:8px;vertical-align:middle;" alt="Apple"/> Continue with Apple
+                </button>
+                <button type="button" class="btn btn--outline btn--full-width" onclick="continueWithEmail()">
+                  <img src="https://r2cdn.perplexity.ai/icons/email.svg" style="width:18px;margin-right:8px;vertical-align:middle;" alt="Email"/> Continue with Email
+                </button>
+              </div>
+            </div>
+          </section>
+          
+
+        <!-- Dashboard Section -->
+        <div id="dashboard-section" class="dashboard">
+            <div class="dashboard-header">
+                <div class="dashboard-logo">CampusRide</div>
+                <div class="dashboard-greeting" id="greeting-text">Good morning!</div>
+                <button class="logout-btn" onclick="logoutUser()" style="float: right; padding: 8px 16px; margin-top: -30px;">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </button>
+            </div>
+
+            <div class="search-section">
+                <div class="search-container">
+                    <input type="text" class="search-input" placeholder="Where to?" id="destination-search">
+                    <i class="fas fa-search search-icon"></i>
+                </div>
+            </div>
+
+            <div class="recent-rides">
+                <div class="recent-item" onclick="showTab('rides')">
+                    <div class="recent-icon">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                    <div class="recent-details">
+                        <h3>IIT Bombay Main Gate</h3>
+                        <p>4WG8+6G5, IIT Area, Powai, Mumbai</p>
+                    </div>
+                </div>
+                <div class="recent-item" onclick="showTab('rides')">
+                    <div class="recent-icon">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                    <div class="recent-details">
+                        <h3>Mumbai Central Station</h3>
+                        <p>Mumbai Central, Mumbai</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="suggestions-section">
+                <div class="section-header">
+                    <h2 class="section-title">Suggestions</h2>
+                    <a href="#" class="see-all" onclick="showTab('rides')">See all</a>
+                </div>
+                <div class="service-grid">
+                    <div class="service-card promo" onclick="showTab('rides')">
+                        <div class="service-icon">
+                            <i class="fas fa-taxi"></i>
+                        </div>
+                        <div class="service-name">Auto Rickshaw</div>
+                        <div class="service-subtitle">Quick campus rides</div>
+                    </div>
+                    <div class="service-card promo" onclick="showTab('post')">
+                        <div class="service-icon">
+                            <i class="fas fa-car"></i>
+                        </div>
+                        <div class="service-name">Shared Cab</div>
+                        <div class="service-subtitle">Split the cost</div>
+                    </div>
+                    <div class="service-card" onclick="showTab('rides')">
+                        <div class="service-icon">
+                            <i class="fas fa-bicycle"></i>
+                        </div>
+                        <div class="service-name">Bike Share</div>
+                        <div class="service-subtitle">Eco-friendly option</div>
+                    </div>
+                    <div class="service-card" onclick="showTab('rides')">
+                        <div class="service-icon">
+                            <i class="fas fa-bus"></i>
+                        </div>
+                        <div class="service-name">Bus Routes</div>
+                        <div class="service-subtitle">Budget travel</div>
+                    </div>
+                    <div class="service-card" onclick="showTab('post')">
+                        <div class="service-icon">
+                            <i class="fas fa-user-friends"></i>
+                        </div>
+                        <div class="service-name">Group Travel</div>
+                        <div class="service-subtitle">Plan together</div>
+                    </div>
+                    <div class="service-card" onclick="showTab('rides')">
+                        <div class="service-icon">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div class="service-name">Schedule Ride</div>
+                        <div class="service-subtitle">Book in advance</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="promo-banner">
+                <div class="promo-content">
+                    <h3>Enjoy 50% off</h3>
+                    <p>select trips</p>
+                    <button class="promo-btn" onclick="showTab('rides')">Book now</button>
+                </div>
+                <div class="promo-car">
+                    <i class="fas fa-car"></i>
+                </div>
+            </div>
+
+            <!-- Rides Tab -->
+            <div id="rides-tab" class="tab-content">
+                <h2 style="color: #fff; margin-bottom: 20px; font-size: 24px;">Available Rides</h2>
+                
+                <!-- Rides List Container -->
+                <div id="rides-list">
+                    <div class="empty-state">
+                        <div class="empty-icon">🚗</div>
+                        <h3>No rides available</h3>
+                        <p>Be the first to post a ride!</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Post Ride Tab -->
+            <div id="post-tab" class="tab-content">
+                <h2 class="section-title" style="margin-bottom: 20px; color: #fff;">Post a Ride</h2>
+                
+                <!-- Post Ride Form -->
+                <div class="auth-form" style="margin-bottom: 20px;">
+                    <div id="post-error" class="error" style="display: none;"></div>
+                    <div id="post-success" class="success" style="display: none;"></div>
+                    
+                    <div class="form-group">
+                        <label>From Location</label>
+                        <input type="text" id="post-from" placeholder="Pickup location" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>To Destination</label>
+                        <input type="text" id="post-to" placeholder="Drop-off location" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Date & Time</label>
+                        <input type="datetime-local" id="post-datetime" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Vehicle Type</label>
+                        <select id="post-type" required>
+                            <option value="">Select Type</option>
+                            <option value="Auto">Auto Rickshaw</option>
+                            <option value="Car">Car</option>
+                            <option value="Bike">Bike</option>
+                            <option value="Bus">Bus</option>
+                            <option value="Bicycle">Bicycle</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Available Seats</label>
+                        <input type="number" id="post-seats" min="1" max="8" placeholder="Number of seats" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Cost per Person (₹)</label>
+                        <input type="number" id="post-cost" min="0" placeholder="Cost in rupees" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Additional Notes (Optional)</label>
+                        <input type="text" id="post-notes" placeholder="Any special instructions">
+                    </div>
+                    
+                    <button class="btn" onclick="postRide()">
+                        <i class="fas fa-plus-circle"></i> Post Ride
+                    </button>
+                </div>
+
+                <!-- Activity Section -->
+                <h3 style="color:#aaa; font-size:16px; margin-bottom:10px;">Upcoming</h3>
+                <div class="activity-card empty">
+                    <div class="activity-info">
+                        <div class="activity-title">You have no upcoming trips</div>
+                        <div class="activity-subtitle">Reserve your trip →</div>
+                    </div>
+                    <div class="activity-icon">
+                        <i class="fas fa-calendar-alt"></i>
+                    </div>
+                </div>
+
+                <!-- Past Section -->
+                <h3 style="color:#aaa; font-size:16px; margin:20px 0 10px;">Past</h3>
+
+                <!-- Example Past Trip Card with map image -->
+                <div class="activity-card">
+                    <img class="map-img" src="https://via.placeholder.com/350x150" alt="map">
+                    <div class="activity-title">Gate 20 Jio World Convention Centre</div>
+                    <div class="activity-meta">1 Mar • 8:42 am</div>
+                    <div class="activity-meta">₹242.98 • 2 drivers</div>
+                    <div class="activity-actions">
+                        <button class="activity-btn star"><i class="fas fa-star"></i> Rate</button>
+                        <button class="activity-btn rebook"><i class="fas fa-redo"></i> Rebook</button>
+                    </div>
+                </div>
+
+                <!-- Example Past Trip List Items -->
+                <div class="activity-item">
+                    <div class="activity-left">
+                        <div class="auto-icon"><i class="fas fa-taxi"></i></div>
+                        <div>
+                            <div class="activity-title">IIT Bombay Main Gate</div>
+                            <div class="activity-meta">3 Dec • 8:26 am</div>
+                            <div class="activity-meta">₹201.00</div>
+                        </div>
+                    </div>
+                    <button class="activity-btn rebook"><i class="fas fa-redo"></i> Rebook</button>
+                </div>
+
+                <div class="activity-item">
+                    <div class="activity-left">
+                        <div class="auto-icon"><i class="fas fa-taxi"></i></div>
+                        <div>
+                            <div class="activity-title">Jijamata Vidyalaya (Malad-E)</div>
+                            <div class="activity-meta">3 Dec • 8:19 am</div>
+                            <div class="activity-meta">₹0.00 • Cancelled</div>
+                        </div>
+                    </div>
+                    <button class="activity-btn rebook"><i class="fas fa-redo"></i> Rebook</button>
+                </div>
+            </div>
+
+           <!-- Profile Tab -->
+           <div id="profile-tab" class="tab-content">
+            <!-- Header -->
+            <div class="profile-header">
+                <div class="profile-avatar-big"><i class="fas fa-user"></i></div>
+                <div class="profile-info">
+                    <div class="profile-name" id="profile-display-name">Loading...</div>
+                    <div class="profile-rating"><i class="fas fa-star"></i> 5.0</div>
+                </div>
+            </div>
+
+            <!-- Student Verification Card -->
+            <div class="feature-card" onclick="showVerification()" id="verify-student-btn">
+                <div class="feature-text">
+                    <div class="feature-title">Verify Student ID</div>
+                    <div class="feature-subtitle">Scan your student ID to get verified status</div>
+                </div>
+                <div class="feature-icon">
+                    <i class="fas fa-id-card"></i>
+                    <span class="status status--info" id="verification-status" style="margin-left: 8px; font-size: 12px;">
+                        <i class="fas fa-exclamation-circle"></i> Not Verified
+                    </span>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="quick-actions">
+                <div class="quick-item" onclick="showHelp()">
+                    <i class="fas fa-question-circle"></i>
+                    <span>Help</span>
+                </div>
+                <div class="quick-item" onclick="showWallet()">
+                    <i class="fas fa-wallet"></i>
+                    <span>Wallet</span>
+                </div>
+                <div class="quick-item" onclick="showTab('post')">
+                    <i class="fas fa-list"></i>
+                    <span>Activity</span>
+                </div>
+            </div>
+
+            <!-- Feature Cards -->
+            <div class="feature-card" onclick="showPromos()">
+                <div class="feature-text">
+                    <div class="feature-title">You have multiple promos</div>
+                    <div class="feature-subtitle">We'll automatically apply the one that saves you the most</div>
+                </div>
+                <div class="feature-icon"><i class="fas fa-tags"></i></div>
+            </div>
+
+            <div class="feature-card" onclick="showSubscription()">
+                <div class="feature-text">
+                    <div class="feature-title">Save with CampusRide Plus</div>
+                    <div class="feature-subtitle">Get rewards for 3 months at 90% off</div>
+                </div>
+                <div class="feature-icon"><i class="fas fa-gift"></i></div>
+            </div>
+
+            <div class="feature-card" onclick="showSafety()">
+                <div class="feature-text">
+                    <div class="feature-title">Safety Check-up</div>
+                    <div class="feature-subtitle">Learn ways to make rides safer</div>
+                </div>
+                <div class="feature-icon"><i class="fas fa-shield-alt"></i></div>
+            </div>
+
+            <div class="feature-card" onclick="showPrivacy()">
+                <div class="feature-text">
+                    <div class="feature-title">Privacy Check-up</div>
+                    <div class="feature-subtitle">Take an interactive tour of your privacy settings</div>
+                </div>
+                <div class="feature-icon"><i class="fas fa-lock"></i></div>
+            </div>
+
+            <!-- Links List -->
+            <div class="link-list">
+                <div class="link-item" onclick="showFamily()"><i class="fas fa-users"></i> Family and teenagers</div>
+                <div class="link-item" onclick="showSettings()"><i class="fas fa-cog"></i> Settings</div>
+                <div class="link-item" onclick="toggleSimpleMode()"><i class="fas fa-mobile"></i> Simple mode <span class="badge">NEW</span></div>
+                <div class="link-item" onclick="sendGift()"><i class="fas fa-gift"></i> Send a gift</div>
+                <div class="link-item" onclick="becomeDriver()"><i class="fas fa-car"></i> Earn by driving or delivering</div>
+                <div class="link-item" onclick="showGroups()"><i class="fas fa-users"></i> Saved groups <span class="badge">NEW</span></div>
+                <div class="link-item" onclick="setupBusiness()"><i class="fas fa-briefcase"></i> Set up your business profile</div>
+                <div class="link-item" onclick="manageAccount()"><i class="fas fa-user"></i> Manage account</div>
+                <div class="link-item" onclick="showLegal()"><i class="fas fa-info-circle"></i> Legal</div>
+            </div>
+        </div>
+
+        <!-- Bottom Navigation -->
+        <div class="bottom-nav">
+            <div class="nav-item active" onclick="showHome()">
+                <i class="fas fa-home"></i>
+                <span>Home</span>
+            </div>
+            <div class="nav-item" onclick="showTab('rides')">
+                <i class="fas fa-th"></i>
+                <span>Services</span>
+            </div>
+            <div class="nav-item" onclick="showTab('post')">
+                <i class="fas fa-clipboard-list"></i>
+                <span>Activity</span>
+            </div>
+            <div class="nav-item" onclick="showTab('profile')">
+                <i class="fas fa-user"></i>
+                <span>Account</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Contact Modal -->
+<div id="contact-modal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeModal('contact-modal')">&times;</span>
+        <h3>Contact Driver</h3>
+        <p><strong>Name:</strong> <span id="driver-name"></span></p>
+        <p><strong>Phone:</strong> <span id="driver-phone"></span></p>
+        <p><strong>Email:</strong> <span id="driver-email"></span></p>
+        <button class="btn" onclick="callDriver()">
+            <i class="fas fa-phone"></i> Call Driver
+        </button>
+    </div>
+</div>
+
+<!-- Enhanced Student ID Verification Modal -->
+<div id="verification-modal" class="modal">
+    <div class="modal-content" style="max-width: 500px; margin: 5% auto;">
+        <span class="close" onclick="closeVerificationModal()">&times;</span>
+        <h3 style="color: var(--color-primary); margin-bottom: 8px;">
+            <i class="fas fa-id-card"></i> Verify Student ID
+        </h3>
+        <p style="color: var(--color-text-secondary); margin-bottom: 20px; font-size: 14px;">
+            Scan your student ID card to automatically extract and verify your information. 
+            Make sure the ID is clearly visible and well-lit for best results.
+        </p>
+        
+        <!-- Error/Success Messages -->
+        <div id="verification-error" class="error" style="display: none;"></div>
+        <div id="verification-success" class="success" style="display: none;"></div>
+        
+        <!-- Progress Bar -->
+        <div id="verification-progress" style="display: none;"></div>
+        
+        <!-- Camera Section -->
+        <div class="camera-container">
+            <!-- Camera Preview -->
+            <video id="camera-preview" autoplay playsinline muted></video>
+            
+            <!-- Camera Placeholder -->
+            <div id="camera-placeholder" style="width: 100%; height: 280px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; color: var(--color-text-secondary);">
+                <i class="fas fa-camera" style="font-size: 48px; margin-bottom: 16px; color: var(--color-primary);"></i>
+                <p style="margin: 0; font-size: 16px; font-weight: 500;">Initializing Camera...</p>
+                <p style="margin: 4px 0 0 0; font-size: 12px;">Please allow camera access</p>
+            </div>
+            
+            <!-- Camera Overlay Guide -->
+            <div class="camera-guide" id="camera-guide">
+                <div style="position: absolute; top: -30px; left: 50%; transform: translateX(-50%); background: var(--color-primary); color: white; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 500;">
+                    Place ID card here
+                </div>
+            </div>
+        </div>
+        
+        <!-- Capture Preview -->
+        <div id="capture-preview"></div>
+        
+        <!-- Verification Results -->
+        <div id="verification-results"></div>
+        
+        <!-- Hidden Canvas for Image Processing -->
+        <canvas id="capture-canvas" style="display: none;"></canvas>
+        
+        <!-- Action Buttons -->
+        <div style="display: flex; gap: 12px; margin-top: 20px;">
+            <button class="btn" onclick="captureStudentId()" style="flex: 1; background: var(--color-primary); color: white;">
+                <i class="fas fa-camera"></i> Capture ID
+            </button>
+            <button class="btn" onclick="uploadStudentId()" id="upload-id-btn" disabled style="flex: 1; opacity: 0.5; background: var(--color-success); color: white;">
+                <i class="fas fa-upload"></i> Process & Verify
+            </button>
+        </div>
+        
+        <!-- Instructions -->
+        <div class="verification-instructions">
+            <h4 style="color: var(--color-primary); margin: 0 0 8px 0; font-size: 14px;">
+                <i class="fas fa-info-circle"></i> For Best Results:
+            </h4>
+            <ul style="margin: 0; padding-left: 20px; color: var(--color-text-secondary); font-size: 13px; line-height: 1.6;">
+                <li>Place your student ID card on a flat, clean surface</li>
+                <li>Ensure good lighting without shadows or glare</li>
+                <li>Make sure all text is clearly readable and not blurred</li>
+                <li>Hold the camera steady when capturing</li>
+                <li>The system will automatically extract: Name, Student ID, Department, Year</li>
+            </ul>
+        </div>
+        
+        <!-- Alternative Upload Option -->
+        <div style="text-align: center; margin-top: 16px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.1);">
+            <p style="color: var(--color-text-secondary); font-size: 12px; margin-bottom: 8px;">
+                Camera not working?
+            </p>
+            <input type="file" id="file-upload" accept="image/*" style="display: none;" onchange="handleFileUpload(event)">
+            <button class="btn" onclick="document.getElementById('file-upload').click()" style="padding: 8px 16px; font-size: 12px; background: var(--color-secondary); border: 1px solid rgba(255,255,255,0.2);">
+                <i class="fas fa-file-upload"></i> Upload from Gallery
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Include the enhanced JavaScript -->
+<script src="app.js"></script>
+
+<!-- File upload handler script -->
+<script>
+    function handleFileUpload(event) {
+        const file = event.target.files[0];
+        if (file) {
+            if (file.type.startsWith('image/')) {
+                capturedImage = file;
+                
+                // Create preview
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    showCapturePreview(e.target.result);
+                    showSuccess('verification-success', 'Image selected successfully!');
+                    document.getElementById('upload-id-btn').disabled = false;
+                    document.getElementById('upload-id-btn').style.opacity = '1';
+                };
+                reader.readAsDataURL(file);
+            } else {
+                showError('verification-error', 'Please select a valid image file.');
+            }
+        }
+    }
+
+    // Show camera guide when camera is ready
+    document.addEventListener('DOMContentLoaded', function() {
+        const cameraPreview = document.getElementById('camera-preview');
+        if (cameraPreview) {
+            cameraPreview.addEventListener('loadedmetadata', function() {
+                const guide = document.getElementById('camera-guide');
+                if (guide) {
+                    guide.style.display = 'block';
+                }
+            });
+        }
+    });
+</script>
+
+    <script src="app.js"></script>
+</body>
+</html>
